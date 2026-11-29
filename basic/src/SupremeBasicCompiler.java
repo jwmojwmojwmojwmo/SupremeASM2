@@ -20,10 +20,10 @@ public class SupremeBasicCompiler {
         boolean optimized = false;
         for (int i = 1; i < parts.length; i++) {
             String arg = parts[i];
-            if (arg.equals("--verbose") || arg.equals("-v")) {
+            if (arg.equals("--verbose") || arg.equals("--v")) {
                 System.out.println("Verbose output enabled.");
                 verbose = true;
-            } else if (arg.equals("--optimized") || arg.equals("-o")) {
+            } else if (arg.equals("--optimized") || arg.equals("--o")) {
                 System.out.println("Optimized output enabled.");
                 optimized = true;
             } else {
