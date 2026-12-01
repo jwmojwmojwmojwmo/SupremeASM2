@@ -1,4 +1,4 @@
-package basic.src.main.compiler;
+package basic.src.main.compiler.types;
 
 import java.util.Set;
 

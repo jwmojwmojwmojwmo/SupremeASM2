@@ -49,7 +49,7 @@ to start compiling .sbas files.
 DECLARE TYPE int  SIZE 4;
 DECLARE TYPE byte SIZE 1;
 
-DECLARE STRUCT Point THEN
+DECLARE STRUCT Point THEN;
     x AS int;
     y AS int;
 END;
@@ -177,7 +177,7 @@ DECLARE TYPE long  SIZE 8;
 ### Structs (`DECLARE STRUCT`)
 
 ```
-DECLARE STRUCT Point THEN
+DECLARE STRUCT Point THEN;
     x AS int;
     y AS int;
 END;
@@ -188,7 +188,7 @@ END;
 - Field types must already be declared. Structs can contain other structs:
 
   ```
-  DECLARE STRUCT Rect THEN
+  DECLARE STRUCT Rect THEN;
       topLeft     AS Point;
       bottomRight AS Point;
   END;
@@ -245,7 +245,7 @@ x <- grid[0];
 - Arrays of structs support field access:
 
   ```
-  DECLARE STRUCT Point THEN x AS int; y AS int; END;
+  DECLARE STRUCT Point THEN; x AS int; y AS int; END;
   DECLARE ARRAY points AS Point LENGTH 4;
 
   x OF points[0] <- 10;
@@ -571,7 +571,7 @@ program         := statement* EOF
 statement       := typeDecl | structDecl | varDecl | arrayDecl | assign | printStmt
 
 typeDecl        := DECLARE TYPE IDENTIFIER SIZE NUMBER ;
-structDecl      := DECLARE STRUCT IDENTIFIER THEN fieldDecl* END ;
+structDecl      := DECLARE STRUCT IDENTIFIER THEN ; fieldDecl* END ;
 fieldDecl       := IDENTIFIER AS IDENTIFIER ;
 varDecl         := DECLARE VARIABLE IDENTIFIER AS IDENTIFIER ;
 arrayDecl       := DECLARE ARRAY IDENTIFIER AS IDENTIFIER LENGTH NUMBER ;

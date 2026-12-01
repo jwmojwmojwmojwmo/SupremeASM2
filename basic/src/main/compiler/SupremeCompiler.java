@@ -5,6 +5,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
+import basic.src.main.compiler.helpers.Desugarer;
+import basic.src.main.compiler.helpers.Optimizer;
+import basic.src.main.compiler.pipeline.CodeGen;
+import basic.src.main.compiler.pipeline.Lexer;
+import basic.src.main.compiler.pipeline.Parser;
+import basic.src.main.compiler.pipeline.Sema;
+import basic.src.main.compiler.types.Node;
+import basic.src.main.compiler.types.Token;
 import basic.src.main.exceptions.BadParseException;
 
 // Represents the compiler that turns SupremeBASIC into SupremeASM
@@ -52,7 +60,15 @@ public class SupremeCompiler {
         }
         Sema.Result semaResult;
         try {
-            semaResult = sema.analyze(program);
+            Sema.SymbolTable symbolTable = sema.buildSymbolTable(program);
+            Desugarer desugarer = new Desugarer(symbolTable.vars());
+            program = desugarer.desugar(program);
+            // Fold constants for semantic validation even when code generation is unoptimized.
+            Node.Program optimizedProgram = new Optimizer().optimize(program);
+            semaResult = sema.analyze(optimizedProgram, symbolTable);
+            if (!optimized) {
+                semaResult = new Sema.Result(semaResult.vars(), semaResult.frameSize(), program);
+            }
         } catch (Exception e) {
             System.err.println("Error in semantic analysis: " + e.getMessage());
             return false;

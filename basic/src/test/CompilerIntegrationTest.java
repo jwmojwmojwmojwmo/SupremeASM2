@@ -62,7 +62,7 @@ public class CompilerIntegrationTest extends CompilerTestBase {
     void testSupremeCompilerStructs() throws Exception {
         assertBytesEqual(bytes(0, 0, 0, 10), run("""
                 DECLARE TYPE int SIZE 4;
-                DECLARE STRUCT Point THEN
+                DECLARE STRUCT Point THEN;
                     x AS int;
                     y AS int;
                 END;
@@ -108,7 +108,7 @@ public class CompilerIntegrationTest extends CompilerTestBase {
     void testSupremeCompilerArrays() throws Exception {
         assertBytesEqual(bytes(0, 0, 0, 30, 0, 0, 0, 40), run("""
                 DECLARE TYPE int SIZE 4;
-                DECLARE STRUCT Point THEN
+                DECLARE STRUCT Point THEN;
                     x AS int;
                     y AS int;
                 END;

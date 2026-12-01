@@ -1,6 +1,8 @@
-package basic.src.main.compiler;
+package basic.src.main.compiler.pipeline;
 
 import java.nio.charset.StandardCharsets;
+
+import basic.src.main.compiler.types.Node;
 
 // Represents the Code Generator in the compiler. The job is to trust the AST and Sema
 // and generate the SupremeASM based off them.

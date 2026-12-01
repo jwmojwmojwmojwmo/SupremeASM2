@@ -1,9 +1,12 @@
-package basic.src.main.compiler;
+package basic.src.main.compiler.pipeline;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
+import basic.src.main.compiler.types.Node;
+import basic.src.main.compiler.types.Token;
+import basic.src.main.compiler.types.TokenType;
 import basic.src.main.exceptions.BadParseException;
 
 // Represents the Parser in the compiler. The job is to turn a list of tokens into an AST,
@@ -94,7 +97,7 @@ public class Parser {
         if (isKw("ARRAY"))
             return parseArrayDecl();
         // if (isKw("CONST"))
-        //     return parseConstDecl();
+        // return parseConstDecl();
         throw new BadParseException("expected VARIABLE, TYPE, STRUCT, or ARRAY after DECLARE", peek().line());
     }
 
@@ -111,6 +114,7 @@ public class Parser {
         advance();
         Token name = expect(TokenType.Type.IDENTIFIER);
         expectKw("THEN");
+        expectOp(";");
         List<Node.StructFieldDeclaration> fields = new ArrayList<>();
         while (!isKw("END")) {
             Token fName = expect(TokenType.Type.IDENTIFIER);
@@ -216,7 +220,8 @@ public class Parser {
             if (op == null)
                 return left;
             int line = advance().line();
-            left = fold(op, left, sub.get(), line);
+            Node right = sub.get();
+            left = new Node.BinaryExpression(op, left, right, line);
         }
     }
 
@@ -225,19 +230,19 @@ public class Parser {
         if (isOp("~") || isOp("-")) {
             Token op = advance();
             Node operand = parseFactor();
-            if (operand instanceof Node.NumberLiteral n) {
-                long result;
-                try {
-                    result = switch (op.value()) {
-                    case "~" -> ~n.value();
-                    case "-" -> Math.negateExact(n.value());
-                    default -> throw new IllegalStateException("unknown unary operator " + op);
-                    };
-                } catch (ArithmeticException e) {
-                    throw new BadParseException("constant expression out of range", op.line());
-                }
-                return new Node.NumberLiteral(result, op.line());
-            }
+            // if (operand instanceof Node.NumberLiteral n) {
+            //     long result;
+            //     try {
+            //         result = switch (op.value()) {
+            //         case "~" -> ~n.value();
+            //         case "-" -> Math.negateExact(n.value());
+            //         default -> throw new IllegalStateException("unknown unary operator " + op);
+            //         };
+            //     } catch (ArithmeticException e) {
+            //         throw new BadParseException("constant expression out of range", op.line());
+            //     }
+            //     return new Node.NumberLiteral(result, op.line());
+            // }
             return new Node.UnaryExpression(op.value(), operand, op.line());
         }
 

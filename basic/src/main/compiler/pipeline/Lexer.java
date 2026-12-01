@@ -1,8 +1,10 @@
-package basic.src.main.compiler;
+package basic.src.main.compiler.pipeline;
 
 import java.util.ArrayList;
 import java.util.List;
 
+import basic.src.main.compiler.types.Token;
+import basic.src.main.compiler.types.TokenType;
 import basic.src.main.exceptions.BadParseException;
 
 // Represents the Lexer in the compiler. The job is to turn a string of source code into a list of tokens

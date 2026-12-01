@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
 public abstract class CompilerTestBase {
 
     protected static String run(String source) throws Exception {
-        return run(source, false);
+        return run(source, true);
     }
 
     protected static String run(String source, boolean optimized) throws Exception {

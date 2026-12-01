@@ -1,8 +1,8 @@
 package basic.src.test;
 
-import basic.src.main.compiler.Lexer;
-import basic.src.main.compiler.Node;
-import basic.src.main.compiler.Parser;
+import basic.src.main.compiler.pipeline.Lexer;
+import basic.src.main.compiler.pipeline.Parser;
+import basic.src.main.compiler.types.Node;
 import basic.src.main.exceptions.BadParseException;
 import org.junit.jupiter.api.Test;
 
@@ -55,7 +55,7 @@ public class ParserTest extends CompilerTestBase {
 
     @Test
     void testParsesStruct() {
-        assertParses("DECLARE STRUCT P THEN x AS int; y AS int; END;");
+        assertParses("DECLARE STRUCT P THEN; x AS int; y AS int; END;");
     }
 
     @Test
@@ -109,21 +109,6 @@ public class ParserTest extends CompilerTestBase {
     }
 
     @Test
-    void testSyntaxLiteralDivByZero() {
-        assertParseFails("x <- 5 / 0;", "division by zero");
-    }
-
-    @Test
-    void testSyntaxLiteralModByZero() {
-        assertParseFails("x <- 5 % 0;", "division by zero");
-    }
-
-    @Test
-    void testSyntaxFoldOverflow() {
-        assertParseFails("x <- 9223372036854775807 + 1;", "constant expression out of range");
-    }
-
-    @Test
     void testParsesShiftLeft() {
         assertParses("x <- a << 2;");
     }
@@ -154,18 +139,12 @@ public class ParserTest extends CompilerTestBase {
     }
 
     @Test
-    void testSyntaxShiftCountTooBig() {
-        assertParseFails("x <- 1 << 32;", "shift count 32 outside 0..31");
-    }
+    void testParsesConstantExpressionsWithoutEvaluatingThem() {
+        Node.Program program = parse("x <- 5 / 0;");
+        Node.AssignmentStatement assignment = (Node.AssignmentStatement) program.statements().get(0);
 
-    @Test
-    void testSyntaxShiftCountNegative() {
-        assertParseFails("x <- 1 << -1;", "shift count -1 outside 0..31");
-    }
-
-    @Test
-    void testSyntaxShiftFoldOverflow() {
-        assertParseFails("x <- 9223372036854775807 << 1;", "constant expression out of range");
+        assertEquals(new Node.BinaryExpression(
+                "/", new Node.NumberLiteral(5, 1), new Node.NumberLiteral(0, 1), 1), assignment.value());
     }
 
     @Test
@@ -393,8 +372,8 @@ public class ParserTest extends CompilerTestBase {
     void testOfIsRightAssociativeThroughNestedStructs() throws Exception {
         assertBytesEqual(bytes(0, 0, 0, 7), run("""
                 DECLARE TYPE int SIZE 4;
-                DECLARE STRUCT Point THEN x AS int; y AS int; END;
-                DECLARE STRUCT Rect THEN topLeft AS Point; bottomRight AS Point; END;
+                DECLARE STRUCT Point THEN; x AS int; y AS int; END;
+                DECLARE STRUCT Rect THEN; topLeft AS Point; bottomRight AS Point; END;
                 DECLARE VARIABLE r AS Rect;
                 x OF topLeft OF r <- 7;
                 PRINT x OF topLeft OF r;
@@ -405,7 +384,7 @@ public class ParserTest extends CompilerTestBase {
     void testStructCopyIsByValue() throws Exception {
         assertBytesEqual(bytes(0, 0, 0, 4), run("""
                 DECLARE TYPE int SIZE 4;
-                DECLARE STRUCT Point THEN x AS int; y AS int; END;
+                DECLARE STRUCT Point THEN; x AS int; y AS int; END;
                 DECLARE VARIABLE p AS Point;
                 DECLARE VARIABLE q AS Point;
                 x OF p <- 3;
@@ -419,7 +398,7 @@ public class ParserTest extends CompilerTestBase {
     void testIndexingBindsTighterThanOrOf() throws Exception {
         assertBytesEqual(bytes(0, 0, 0, 20), run("""
                 DECLARE TYPE int SIZE 4;
-                DECLARE STRUCT Point THEN x AS int; y AS int; END;
+                DECLARE STRUCT Point THEN; x AS int; y AS int; END;
                 DECLARE ARRAY points AS Point LENGTH 4;
                 x OF points[1] <- 10;
                 y OF points[1] <- 20;

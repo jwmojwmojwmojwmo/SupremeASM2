@@ -1,4 +1,4 @@
-package basic.src.main.compiler;
+package basic.src.main.compiler.pipeline;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -8,6 +8,9 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 
+import basic.src.main.compiler.helpers.Desugarer;
+import basic.src.main.compiler.helpers.Optimizer;
+import basic.src.main.compiler.types.Node;
 import basic.src.main.exceptions.BadParseException;
 
 public class Sema {
@@ -44,14 +47,77 @@ public class Sema {
     public record Result(Map<String, Variable> vars, int frameSize, Node.Program program) {
     }
 
+    public record SymbolTable(Map<String, Variable> vars, Map<String, Type> types, int frameSize) {
+    }
+
     private static final int MAX_FRAME = 32767;
 
-    public Result analyze(Node.Program program) {
+    public SymbolTable buildSymbolTable(Node.Program program) {
         Map<String, Variable> vars = new LinkedHashMap<>();
         Map<String, Type> types = new HashMap<>();
-        List<Node> outStatements = new ArrayList<>();
-        int offset = 0;
+        int frameSize = collectDeclarations(program, vars, types);
+        return new SymbolTable(vars, types, frameSize);
+    }
 
+   public Result analyze(Node.Program program, SymbolTable symbolTable) {
+        Map<String, Variable> vars = symbolTable.vars();
+        // Type check the desugared tree and build the final program
+        List<Node> outStatements = new ArrayList<>();
+        for (Node n : program.statements()) {
+            switch (n) {
+            // Declarations are already validated in Pass 1, just pass them through
+            case Node.TypeDeclaration _,Node.StructDeclaration _,Node.VariableDeclaration _,Node.ArrayDeclaration _ -> {
+                outStatements.add(n);
+            }
+
+            case Node.AssignmentStatement a -> {
+                if (!(a.target() instanceof Node.VariableAccess || a.target() instanceof Node.FieldAccess
+                        || a.target() instanceof Node.ArrayAccess))
+                    throw new BadParseException("cannot assign to this expression", a.line());
+
+                if (a.target() instanceof Node.VariableAccess va) {
+                    Variable v = vars.get(va.name());
+                    if (v == null)
+                        throw new BadParseException("undeclared variable '" + va.name() + "'", a.line());
+                    if (v.isArray())
+                        throw new BadParseException("cannot assign to whole array '" + va.name() + "'", a.line());
+                }
+
+                Type targetType = inferExprType(a.target(), vars);
+                checkRHS(a.value(), targetType, a.line(), vars);
+                outStatements.add(a);
+            }
+
+            case Node.PrintStatement p -> {
+                if (p.value() instanceof Node.StringLiteral s) {
+                    if (s.value().isEmpty())
+                        throw new BadParseException("empty string literal", s.line());
+                    outStatements.add(p);
+                } else {
+                    if (!(p.value() instanceof Node.VariableAccess || p.value() instanceof Node.FieldAccess
+                            || p.value() instanceof Node.ArrayAccess))
+                        throw new BadParseException("PRINT needs a place in memory (variable, field, or element)",
+                                p.line());
+
+                    if (p.value() instanceof Node.VariableAccess va) {
+                        if (!vars.containsKey(va.name()))
+                            throw new BadParseException("undeclared variable '" + va.name() + "'", p.line());
+                    } else {
+                        inferExprType(p.value(), vars);
+                    }
+                    outStatements.add(p);
+                }
+            }
+
+            default -> throw new IllegalStateException("not a statement: " + n);
+            }
+        }
+
+         return new Result(vars, symbolTable.frameSize(), new Node.Program(outStatements));
+    }
+
+    private int collectDeclarations(Node.Program program, Map<String, Variable> vars, Map<String, Type> types) {
+        int offset = 0;
         for (Node n : program.statements()) {
             switch (n) {
             case Node.TypeDeclaration t -> {
@@ -60,9 +126,7 @@ public class Sema {
                 if (types.containsKey(t.name()))
                     throw new BadParseException("type '" + t.name() + "' already defined", t.line());
                 types.put(t.name(), new Type(t.name(), t.size()));
-                outStatements.add(t);
             }
-
             case Node.StructDeclaration s -> {
                 if (types.containsKey(s.name()))
                     throw new BadParseException("type '" + s.name() + "' already defined", s.line());
@@ -84,9 +148,7 @@ public class Sema {
                     currentOffset += fieldType.size();
                 }
                 types.put(s.name(), new Type(s.name(), currentOffset, layouts));
-                outStatements.add(s);
             }
-
             case Node.VariableDeclaration d -> {
                 if (vars.containsKey(d.name())) {
                     Variable old = vars.get(d.name());
@@ -101,9 +163,7 @@ public class Sema {
 
                 vars.put(d.name(), new Variable(d.name(), vType, offset, d.line()));
                 offset += vType.size();
-                outStatements.add(d);
             }
-
             case Node.ArrayDeclaration d -> {
                 if (vars.containsKey(d.name())) {
                     Variable old = vars.get(d.name());
@@ -122,87 +182,12 @@ public class Sema {
 
                 vars.put(d.name(), new Variable(d.name(), elemType, offset, d.line(), d.length()));
                 offset += (int) total;
-                outStatements.add(d);
             }
-
-            case Node.AssignmentStatement a -> {
-                // desugar first so LEN becomes a literal before the lvalue check
-                Node target = desugar(a.target(), vars);
-                Node value = desugar(a.value(), vars);
-
-                if (!(target instanceof Node.VariableAccess || target instanceof Node.FieldAccess
-                        || target instanceof Node.ArrayAccess))
-                    throw new BadParseException("cannot assign to this expression", a.line());
-
-                if (target instanceof Node.VariableAccess va) {
-                    Variable v = vars.get(va.name());
-                    if (v == null)
-                        throw new BadParseException("undeclared variable '" + va.name() + "'", a.line());
-                    if (v.isArray())
-                        throw new BadParseException("cannot assign to whole array '" + va.name() + "'", a.line());
-                }
-
-                Type targetType = inferExprType(target, vars);
-                checkRHS(value, targetType, a.line(), vars);
-                outStatements.add(new Node.AssignmentStatement(target, value, a.line()));
+            default -> {
             }
-            case Node.PrintStatement p -> {
-                Node target = p.value();
-
-                if (target instanceof Node.StringLiteral s) {
-                    // just push to stack for now
-                    if (s.value().isEmpty())
-                        throw new BadParseException("empty string literal", s.line());
-                    outStatements.add(new Node.PrintStatement(target, p.line()));
-                } else {
-                    target = desugar(target, vars);
-
-                    if (!(target instanceof Node.VariableAccess || target instanceof Node.FieldAccess
-                            || target instanceof Node.ArrayAccess))
-                        throw new BadParseException("PRINT needs a place in memory (variable, field, or element)",
-                                p.line());
-
-                    if (target instanceof Node.VariableAccess va) {
-                        if (!vars.containsKey(va.name()))
-                            throw new BadParseException("undeclared variable '" + va.name() + "'", p.line());
-                    } else {
-                        inferExprType(target, vars);
-                    }
-
-                    outStatements.add(new Node.PrintStatement(target, p.line()));
-                }
-            }
-
-            default -> throw new IllegalStateException("not a statement: " + n);
             }
         }
-
-        return new Result(vars, offset, new Node.Program(outStatements));
-
-    }
-
-    private Node desugar(Node n, Map<String, Variable> vars) {
-        if (n instanceof Node.FieldAccess fa) {
-            Node base = desugar(fa.base(), vars);
-            Variable arr = arrayVar(base, vars);
-            if (arr != null && fa.fieldName().equalsIgnoreCase("LENGTH"))
-                return new Node.NumberLiteral(arr.arrayLength(), fa.line());
-            return new Node.FieldAccess(base, fa.fieldName(), fa.line());
-        }
-        if (n instanceof Node.ArrayAccess aa)
-            return new Node.ArrayAccess(desugar(aa.base(), vars), desugar(aa.index(), vars), aa.line());
-        if (n instanceof Node.BinaryExpression be) {
-            // ex: x <- LENGTH OF arr + 1;
-            Node left = desugar(be.left(), vars);
-            Node right = desugar(be.right(), vars);
-            if (left instanceof Node.NumberLiteral l && right instanceof Node.NumberLiteral r) {
-                return Parser.fold(be.op(), l, r, be.line());
-            }
-            return new Node.BinaryExpression(be.op(), left, right, be.line());
-        }
-        if (n instanceof Node.UnaryExpression ue)
-            return new Node.UnaryExpression(ue.op(), desugar(ue.operand(), vars), ue.line());
-        return n;
+        return offset;
     }
 
     // return the variable if the base is a VariableAccess to an array, otherwise
@@ -222,10 +207,17 @@ public class Sema {
             if (!targetType.fields().isEmpty())
                 throw new BadParseException("cannot assign a literal to the struct '" + targetType.name() + "'", line);
             checkLiteralFits(num.value(), targetType, line);
-        } else {
-            Type srcType = inferExprType(value, vars);
-            checkAssignable(srcType, targetType, line);
+            return;
         }
+
+        Type srcType = inferExprType(value, vars);
+        if (srcType == null) {
+            if (!targetType.fields().isEmpty())
+                throw new BadParseException(
+                        "cannot assign a literal to the struct '" + targetType.name() + "'", line);
+            return;
+        }
+        checkAssignable(srcType, targetType, line);
     }
 
     // Literals are untyped, so they must fit in whatever type they end up adopting
@@ -315,12 +307,18 @@ public class Sema {
             checkOperandType(operandType, expr.line());
 
             boolean isShift = expr.op().equals("<<") || expr.op().equals(">>");
-            if (expr.left() instanceof Node.NumberLiteral n)
-                checkLiteralFits(n.value(), operandType, expr.line());
-            if (!isShift && expr.right() instanceof Node.NumberLiteral n)
-                checkLiteralFits(n.value(), operandType, expr.line());
+
+            // Only check literal sizes if we actually know the target operand type!
+            if (operandType != null) {
+                if (expr.left() instanceof Node.NumberLiteral n)
+                    checkLiteralFits(n.value(), operandType, expr.line());
+                if (!isShift && expr.right() instanceof Node.NumberLiteral n)
+                    checkLiteralFits(n.value(), operandType, expr.line());
+            }
+
             if (isShift && expr.right() instanceof Node.NumberLiteral n && (n.value() < 0 || n.value() > 31))
                 throw new BadParseException("shift count " + n.value() + " outside 0..31", expr.line());
+
             return operandType;
         }
 

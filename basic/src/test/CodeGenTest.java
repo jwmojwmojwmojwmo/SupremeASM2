@@ -32,7 +32,7 @@ public class CodeGenTest extends CompilerTestBase {
     void testCodeGenStructCopy() throws Exception {
         assertBytesEqual(bytes(0, 0, 0, 200), run("""
                 DECLARE TYPE int SIZE 4;
-                DECLARE STRUCT Point THEN x AS int; y AS int; END;
+                DECLARE STRUCT Point THEN; x AS int; y AS int; END;
                 DECLARE VARIABLE p1 AS Point;
                 DECLARE VARIABLE p2 AS Point;
                 x OF p1 <- 100;
@@ -46,7 +46,7 @@ public class CodeGenTest extends CompilerTestBase {
     void testCodeGenFieldWrite() throws Exception {
         assertBytesEqual(bytes(0, 0, 0, 100), run("""
                 DECLARE TYPE int SIZE 4;
-                DECLARE STRUCT Point THEN x AS int; y AS int; END;
+                DECLARE STRUCT Point THEN; x AS int; y AS int; END;
                 DECLARE VARIABLE p AS Point;
                 x OF p <- 100;
                 PRINT x OF p;
@@ -57,7 +57,7 @@ public class CodeGenTest extends CompilerTestBase {
     void testCodeGenFieldRead() throws Exception {
         assertBytesEqual(bytes(0, 0, 0, 100), run("""
                 DECLARE TYPE int SIZE 4;
-                DECLARE STRUCT Point THEN x AS int; y AS int; END;
+                DECLARE STRUCT Point THEN; x AS int; y AS int; END;
                 DECLARE VARIABLE p AS Point;
                 DECLARE VARIABLE myX AS int;
                 x OF p <- 100;
@@ -441,7 +441,7 @@ public class CodeGenTest extends CompilerTestBase {
     void testCodeGenArrayFieldAccess() throws Exception {
         assertBytesEqual(bytes(0, 0, 0, 10), run("""
                 DECLARE TYPE int SIZE 4;
-                DECLARE STRUCT Point THEN x AS int; y AS int; END;
+                DECLARE STRUCT Point THEN; x AS int; y AS int; END;
                 DECLARE ARRAY grid AS Point LENGTH 4;
                 x OF grid[0] <- 10;
                 PRINT x OF grid[0];
@@ -452,7 +452,7 @@ public class CodeGenTest extends CompilerTestBase {
     void testCodeGenArrayFieldAccessNonZero() throws Exception {
         assertBytesEqual(bytes(0, 0, 0, 20), run("""
                 DECLARE TYPE int SIZE 4;
-                DECLARE STRUCT Point THEN x AS int; y AS int; END;
+                DECLARE STRUCT Point THEN; x AS int; y AS int; END;
                 DECLARE ARRAY grid AS Point LENGTH 4;
                 y OF grid[0] <- 20;
                 PRINT y OF grid[0];
@@ -463,7 +463,7 @@ public class CodeGenTest extends CompilerTestBase {
     void testCodeGenArrayFieldAccessNonZeroElement() throws Exception {
         assertBytesEqual(bytes(0, 0, 0, 30), run("""
                 DECLARE TYPE int SIZE 4;
-                DECLARE STRUCT Point THEN x AS int; y AS int; END;
+                DECLARE STRUCT Point THEN; x AS int; y AS int; END;
                 DECLARE ARRAY grid AS Point LENGTH 4;
                 x OF grid[2] <- 30;
                 PRINT x OF grid[2];
@@ -474,7 +474,7 @@ public class CodeGenTest extends CompilerTestBase {
     void testCodeGenArrayFieldAccessVariableIndex() throws Exception {
         assertBytesEqual(bytes(0, 0, 0, 40), run("""
                 DECLARE TYPE int SIZE 4;
-                DECLARE STRUCT Point THEN x AS int; y AS int; END;
+                DECLARE STRUCT Point THEN; x AS int; y AS int; END;
                 DECLARE ARRAY grid AS Point LENGTH 4;
                 DECLARE VARIABLE i AS int;
                 i <- 1;
@@ -487,7 +487,7 @@ public class CodeGenTest extends CompilerTestBase {
     void testCodeGenArrayFieldRead() throws Exception {
         assertBytesEqual(bytes(0, 0, 0, 10), run("""
                 DECLARE TYPE int SIZE 4;
-                DECLARE STRUCT Point THEN x AS int; END;
+                DECLARE STRUCT Point THEN; x AS int; END;
                 DECLARE ARRAY grid AS Point LENGTH 4;
                 DECLARE VARIABLE myX AS int;
                 x OF grid[0] <- 10;

@@ -43,12 +43,12 @@ public class SemaTest extends CompilerTestBase {
                 DECLARE TYPE byte SIZE 1;
                 DECLARE TYPE short SIZE 2;
 
-                DECLARE STRUCT Vec2 THEN
+                DECLARE STRUCT Vec2 THEN;
                     x AS int;
                     y AS int;
                 END;
 
-                DECLARE STRUCT Color THEN
+                DECLARE STRUCT Color THEN;
                     r AS byte;
                     g AS byte;
                     b AS byte;
@@ -85,7 +85,7 @@ public class SemaTest extends CompilerTestBase {
     void testValidStructAssignment() throws Exception {
         String code = """
                 DECLARE TYPE int SIZE 4;
-                DECLARE STRUCT Point THEN x AS int; y AS int; END;
+                DECLARE STRUCT Point THEN; x AS int; y AS int; END;
                 DECLARE VARIABLE p1 AS Point;
                 DECLARE VARIABLE p2 AS Point;
                 p2 <- p1;
@@ -97,7 +97,7 @@ public class SemaTest extends CompilerTestBase {
     void testValidFieldReadWrite() throws Exception {
         String code = """
                 DECLARE TYPE int SIZE 4;
-                DECLARE STRUCT Point THEN x AS int; END;
+                DECLARE STRUCT Point THEN; x AS int; END;
                 DECLARE VARIABLE p AS Point;
                 DECLARE VARIABLE myX AS int;
                 x OF p <- 10;
@@ -110,7 +110,7 @@ public class SemaTest extends CompilerTestBase {
     void testFieldToFieldAssignment() throws Exception {
         String code = """
                 DECLARE TYPE int SIZE 4;
-                DECLARE STRUCT P THEN x AS int; y AS int; END;
+                DECLARE STRUCT P THEN; x AS int; y AS int; END;
                 DECLARE VARIABLE p1 AS P;
                 DECLARE VARIABLE p2 AS P;
                 x OF p1 <- 10;
@@ -163,7 +163,7 @@ public class SemaTest extends CompilerTestBase {
     void testNegativeLiteralInStruct() throws Exception {
         String code = """
                 DECLARE TYPE int SIZE 4;
-                DECLARE STRUCT Point THEN x AS int; y AS int; END;
+                DECLARE STRUCT Point THEN; x AS int; y AS int; END;
                 DECLARE VARIABLE p AS Point;
                 x OF p <- -100;
                 """;
@@ -184,7 +184,7 @@ public class SemaTest extends CompilerTestBase {
     void testLiteralToWholeStructRejected() throws IOException {
         String code = """
                 DECLARE TYPE int SIZE 4;
-                DECLARE STRUCT P THEN x AS int; END;
+                DECLARE STRUCT P THEN; x AS int; END;
                 DECLARE VARIABLE p AS P;
                 p <- 5;
                 """;
@@ -258,7 +258,7 @@ public class SemaTest extends CompilerTestBase {
     void testDuplicateStructField() throws IOException {
         String code = """
                 DECLARE TYPE int SIZE 4;
-                DECLARE STRUCT P THEN x AS int; x AS int; END;
+                DECLARE STRUCT P THEN; x AS int; x AS int; END;
                 """;
         assertFails(code, "duplicate field 'x'");
     }
@@ -361,7 +361,7 @@ public class SemaTest extends CompilerTestBase {
     void testArithmeticFieldOperand() throws Exception {
         String code = """
                 DECLARE TYPE int SIZE 4;
-                DECLARE STRUCT P THEN x AS int; END;
+                DECLARE STRUCT P THEN; x AS int; END;
                 DECLARE VARIABLE p AS P;
                 DECLARE VARIABLE result AS int;
                 result <- x OF p + 5;
@@ -373,7 +373,7 @@ public class SemaTest extends CompilerTestBase {
     void testArithmeticFieldTarget() throws Exception {
         String code = """
                 DECLARE TYPE int SIZE 4;
-                DECLARE STRUCT P THEN x AS int; END;
+                DECLARE STRUCT P THEN; x AS int; END;
                 DECLARE VARIABLE p AS P;
                 DECLARE VARIABLE a AS int;
                 DECLARE VARIABLE b AS int;
@@ -573,7 +573,7 @@ public class SemaTest extends CompilerTestBase {
     void testArrayFieldAccess() throws Exception {
         String code = """
                 DECLARE TYPE int SIZE 4;
-                DECLARE STRUCT Point THEN x AS int; y AS int; END;
+                DECLARE STRUCT Point THEN; x AS int; y AS int; END;
                 DECLARE ARRAY grid AS Point LENGTH 4;
                 x OF grid[0] <- 10;
                 y OF grid[1] <- 20;
@@ -585,7 +585,7 @@ public class SemaTest extends CompilerTestBase {
     void testArrayFieldAccessVariableIndex() throws Exception {
         String code = """
                 DECLARE TYPE int SIZE 4;
-                DECLARE STRUCT Point THEN x AS int; y AS int; END;
+                DECLARE STRUCT Point THEN; x AS int; y AS int; END;
                 DECLARE ARRAY grid AS Point LENGTH 4;
                 DECLARE VARIABLE i AS int;
                 i <- 2;
@@ -621,7 +621,7 @@ public class SemaTest extends CompilerTestBase {
     void testArrayFieldRead() throws Exception {
         String code = """
                 DECLARE TYPE int SIZE 4;
-                DECLARE STRUCT Point THEN x AS int; END;
+                DECLARE STRUCT Point THEN; x AS int; END;
                 DECLARE ARRAY grid AS Point LENGTH 4;
                 DECLARE VARIABLE myX AS int;
                 x OF grid[0] <- 10;
@@ -668,7 +668,7 @@ public class SemaTest extends CompilerTestBase {
     void testArrayFieldToField() throws Exception {
         String code = """
                 DECLARE TYPE int SIZE 4;
-                DECLARE STRUCT Point THEN x AS int; y AS int; END;
+                DECLARE STRUCT Point THEN; x AS int; y AS int; END;
                 DECLARE ARRAY grid AS Point LENGTH 4;
                 x OF grid[0] <- 10;
                 y OF grid[1] <- x OF grid[0];
@@ -726,7 +726,7 @@ public class SemaTest extends CompilerTestBase {
     void testArrayIndexNonInteger() throws IOException {
         String code = """
                 DECLARE TYPE int SIZE 4;
-                DECLARE STRUCT Point THEN x AS int; END;
+                DECLARE STRUCT Point THEN; x AS int; END;
                 DECLARE ARRAY grid AS int LENGTH 10;
                 DECLARE VARIABLE p AS Point;
                 grid[p] <- 42;
