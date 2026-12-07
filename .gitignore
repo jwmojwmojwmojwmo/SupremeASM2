@@ -2,6 +2,7 @@
 test.sbas
 test.sasm
 test.smc
+test.sir
 *.pdb
 *.obj
 executable/
